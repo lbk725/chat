@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DeepSeek AI 对话</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .main-container {
+            width: 100%;
+            max-width: 1200px;
+            height: 90vh;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            display: flex;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            width: 280px;
+            background: #f8f9fa;
+            border-right: 1px solid #e0e0e0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .sidebar-header h2 {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .new-chat-btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 500;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .new-chat-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .chat-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+        }
+
+        .chat-item {
+            padding: 12px 15px;
+            margin-bottom: 8px;
+            background: white;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .chat-item:hover {
+            background: #e8eaf6;
+            transform: translateX(3px);
+        }
+
+        .chat-item.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .chat-item-title {
+            font-weight: 500;
+            margin-bottom: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .chat-item-preview {
+            font-size: 0.85rem;
+            color: #666;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .chat-item.active .chat-item-preview {
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .chat-item-actions {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            display: none;
+            gap: 5px;
+        }
+
+        .chat-item:hover .chat-item-actions {
+            display: flex;
+        }
+
+        .chat-item-btn {
+            background: rgba(0, 0, 0, 0.1);
+            border: none;
+            color: #666;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        .chat-item-btn:hover {
+            background: rgba(244, 67, 54, 0.2);
+            color: #f44336;
+        }
+
+        .chat-item.active .chat-item-btn {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+
+        .chat-item.active .chat-item-btn:hover {
+            background: rgba(244, 67, 54, 0.8);
+        }
+
+        .chat-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .chat-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .chat-header h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .chat-header .status {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .sidebar-toggle {
+            display: none;
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.2rem;
+            transition: background 0.3s;
+        }
+
+        .sidebar-toggle:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .header-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: background 0.3s, transform 0.2s;
+        }
+
+        .header-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .header-btn:active {
+            transform: translateY(0);
+        }
+
+        .header-btn.danger {
+            background: rgba(244, 67, 54, 0.8);
+        }
+
+        .header-btn.danger:hover {
+            background: rgba(244, 67, 54, 1);
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f8f9fa;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            display: flex;
+            align-items: flex-start;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            flex-direction: row-reverse;
+        }
+
+        .message-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            margin: 0 10px;
+            flex-shrink: 0;
+        }
+
+        .message.assistant .message-avatar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .message.user .message-avatar {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            line-height: 1.5;
+            word-wrap: break-word;
+        }
+
+        .message.assistant .message-content {
+            background: white;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .message-time {
+            font-size: 0.75rem;
+            color: #999;
+            margin-top: 5px;
+            text-align: right;
+        }
+
+        .message-actions {
+            display: none;
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            gap: 5px;
+        }
+
+        .message:hover .message-actions {
+            display: flex;
+        }
+
+        .message-content {
+            position: relative;
+        }
+
+        .message-btn {
+            background: rgba(0, 0, 0, 0.1);
+            border: none;
+            color: #666;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        .message-btn:hover {
+            background: rgba(244, 67, 54, 0.2);
+            color: #f44336;
+        }
+
+        .typing-indicator {
+            display: flex;
+            align-items: center;
+            padding: 12px 16px;
+            background: white;
+            border-radius: 18px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            margin-left: 50px;
+            margin-bottom: 15px;
+            display: none;
+        }
+
+        .typing-indicator.active {
+            display: flex;
+        }
+
+        .typing-indicator span {
+            width: 8px;
+            height: 8px;
+            background: #667eea;
+            border-radius: 50%;
+            margin: 0 2px;
+            animation: typing 1.4s infinite ease-in-out both;
+        }
+
+        .typing-indicator span:nth-child(1) {
+            animation-delay: -0.32s;
+        }
+
+        .typing-indicator span:nth-child(2) {
+            animation-delay: -0.16s;
+        }
+
+        @keyframes typing {
+            0%, 80%, 100% {
+                transform: scale(0);
+            }
+            40% {
+                transform: scale(1);
+            }
+        }
+
+        .chat-input {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #e0e0e0;
+            display: flex;
+            gap: 10px;
+        }
+
+        .chat-input input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .chat-input input:focus {
+            border-color: #667eea;
+        }
+
+        .chat-input button {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .chat-input button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .chat-input button:active {
+            transform: translateY(0);
+        }
+
+        .chat-input button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .error-message {
+            background: #f44336;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            margin: 10px 20px;
+            display: none;
+            animation: slideDown 0.3s ease-in-out;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        .message-content pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 15px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 10px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+        }
+
+        .message-content code {
+            background: #f0f0f0;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+        }
+
+        .message-content pre code {
+            background: transparent;
+            padding: 0;
+        }
+
+        .message-content ul,
+        .message-content ol {
+            margin: 10px 0;
+            padding-left: 20px;
+        }
+
+        .message-content li {
+            margin: 5px 0;
+        }
+
+        .message-content strong {
+            font-weight: 600;
+        }
+
+        .message-content em {
+            font-style: italic;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                position: absolute;
+                left: -280px;
+                z-index: 100;
+                transition: left 0.3s ease;
+            }
+
+            .sidebar.open {
+                left: 0;
+            }
+
+            .sidebar-toggle {
+                display: block;
+            }
+
+            .main-container {
+                height: 100vh;
+                border-radius: 0;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .chat-container {
+                height: 100vh;
+                border-radius: 0;
+            }
+
+            .message-content {
+                max-width: 85%;
+            }
+
+            .chat-header h1 {
+                font-size: 1.2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="main-container">
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2>💬 对话列表</h2>
+                <button class="new-chat-btn" id="newChatBtn">+ 新建对话</button>
+            </div>
+            <div class="chat-list" id="chatList">
+            </div>
+        </div>
+        
+        <div class="chat-container">
+            <div class="chat-header">
+                <div class="header-actions">
+                    <button class="sidebar-toggle" id="sidebarToggle">☰</button>
+                    <h1>🤖 DeepSeek AI</h1>
+                </div>
+                <div class="header-actions">
+                    <span class="status">在线</span>
+                    <button class="header-btn danger" id="clearChatBtn">清空对话</button>
+                </div>
+            </div>
+
+            <div class="chat-messages" id="chatMessages">
+            <div class="message assistant">
+                <div class="message-avatar">🤖</div>
+                <div class="message-content">
+                    你好！我是DeepSeek AI助手，很高兴为你服务。有什么我可以帮助你的吗？
+                    <div class="message-time">刚刚</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="typing-indicator" id="typingIndicator">
+            <span></span>
+            <span></span>
+            <span></span>
+        </div>
+
+        <div class="error-message" id="errorMessage"></div>
+
+        <div class="chat-input">
+            <input type="text" id="messageInput" placeholder="输入你的消息..." autocomplete="off">
+            <button id="sendButton">发送</button>
+        </div>
+    </div>
+
+    <script>
+        const BASE_URL = 'https://api.deepseek.com';
+        const API_KEY = 'sk-cea233d8fefd49c38f9585a9108f132a';
+        const MODEL = 'deepseek-chat';
+
+        const chatMessages = document.getElementById('chatMessages');
+        const messageInput = document.getElementById('messageInput');
+        const sendButton = document.getElementById('sendButton');
+        const typingIndicator = document.getElementById('typingIndicator');
+        const errorMessage = document.getElementById('errorMessage');
+        const clearChatBtn = document.getElementById('clearChatBtn');
+        const newChatBtn = document.getElementById('newChatBtn');
+        const chatList = document.getElementById('chatList');
+        const sidebarToggle = document.getElementById('sidebarToggle');
+        const sidebar = document.getElementById('sidebar');
+
+        let conversations = [];
+        let currentConversationId = null;
+        let messageCount = 0;
+
+        function generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).substr(2);
+        }
+
+        function saveToLocalStorage() {
+            localStorage.setItem('conversations', JSON.stringify(conversations));
+            localStorage.setItem('currentConversationId', currentConversationId || '');
+        }
+
+        function loadFromLocalStorage() {
+            const savedConversations = localStorage.getItem('conversations');
+            const savedCurrentId = localStorage.getItem('currentConversationId');
+            
+            if (savedConversations) {
+                conversations = JSON.parse(savedConversations);
+                currentConversationId = savedCurrentId;
+                
+                if (conversations.length === 0) {
+                    createNewConversation();
+                } else if (!currentConversationId || !conversations.find(c => c.id === currentConversationId)) {
+                    currentConversationId = conversations[0].id;
+                }
+                
+                renderChatList();
+                loadCurrentConversation();
+            } else {
+                createNewConversation();
+            }
+        }
+
+        function createNewConversation() {
+            const newConversation = {
+                id: generateId(),
+                title: '新对话',
+                messages: [],
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString()
+            };
+            
+            conversations.unshift(newConversation);
+            currentConversationId = newConversation.id;
+            
+            saveToLocalStorage();
+            renderChatList();
+            loadCurrentConversation();
+        }
+
+        function loadCurrentConversation() {
+            const conversation = conversations.find(c => c.id === currentConversationId);
+            if (!conversation) return;
+            
+            chatMessages.innerHTML = '';
+            messageCount = 0;
+            
+            if (conversation.messages.length === 0) {
+                addMessage('你好！我是DeepSeek AI助手，很高兴为你服务。有什么我可以帮助你的吗？', false);
+                return;
+            }
+            
+            conversation.messages.forEach((msg, index) => {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `message ${msg.role === 'user' ? 'user' : 'assistant'}`;
+                messageDiv.dataset.index = index;
+                
+                const avatar = msg.role === 'user' ? '👤' : '🤖';
+                
+                messageDiv.innerHTML = `
+                    <div class="message-avatar">${avatar}</div>
+                    <div class="message-content">
+                        ${formatMessage(msg.content)}
+                        <div class="message-time">${msg.time || '历史消息'}</div>
+                        <div class="message-actions">
+                            <button class="message-btn" onclick="deleteMessage(${index})" title="删除消息">×</button>
+                        </div>
+                    </div>
+                `;
+                
+                chatMessages.appendChild(messageDiv);
+                messageCount++;
+            });
+            
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function renderChatList() {
+            chatList.innerHTML = '';
+            
+            conversations.forEach(conversation => {
+                const chatItem = document.createElement('div');
+                chatItem.className = `chat-item ${conversation.id === currentConversationId ? 'active' : ''}`;
+                chatItem.onclick = (e) => {
+                    if (!e.target.classList.contains('chat-item-btn')) {
+                        switchConversation(conversation.id);
+                    }
+                };
+                
+                const lastMessage = conversation.messages[conversation.messages.length - 1];
+                const preview = lastMessage ? lastMessage.content : '暂无消息';
+                
+                chatItem.innerHTML = `
+                    <div class="chat-item-title">${conversation.title}</div>
+                    <div class="chat-item-preview">${preview}</div>
+                    <div class="chat-item-actions">
+                        <button class="chat-item-btn" onclick="renameConversation('${conversation.id}')" title="重命名">✎</button>
+                        <button class="chat-item-btn" onclick="deleteConversation('${conversation.id}')" title="删除">×</button>
+                    </div>
+                `;
+                
+                chatList.appendChild(chatItem);
+            });
+        }
+
+        function switchConversation(conversationId) {
+            currentConversationId = conversationId;
+            saveToLocalStorage();
+            renderChatList();
+            loadCurrentConversation();
+            
+            if (window.innerWidth <= 768) {
+                sidebar.classList.remove('open');
+            }
+        }
+
+        function deleteConversation(conversationId) {
+            if (conversations.length <= 1) {
+                alert('至少需要保留一个对话');
+                return;
+            }
+            
+            if (confirm('确定要删除这个对话吗？')) {
+                conversations = conversations.filter(c => c.id !== conversationId);
+                
+                if (currentConversationId === conversationId) {
+                    currentConversationId = conversations[0].id;
+                }
+                
+                saveToLocalStorage();
+                renderChatList();
+                loadCurrentConversation();
+            }
+        }
+
+        function renameConversation(conversationId) {
+            const conversation = conversations.find(c => c.id === conversationId);
+            if (!conversation) return;
+            
+            const newTitle = prompt('请输入新的对话名称:', conversation.title);
+            if (newTitle && newTitle.trim()) {
+                conversation.title = newTitle.trim();
+                conversation.updatedAt = new Date().toISOString();
+                saveToLocalStorage();
+                renderChatList();
+            }
+        }
+
+        function updateConversationTitle(content) {
+            const conversation = conversations.find(c => c.id === currentConversationId);
+            if (!conversation || conversation.messages.length > 0) return;
+            
+            conversation.title = content.substring(0, 20) + (content.length > 20 ? '...' : '');
+            conversation.updatedAt = new Date().toISOString();
+            saveToLocalStorage();
+            renderChatList();
+        }
+
+        function getCurrentTime() {
+            const now = new Date();
+            return now.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function addMessage(content, isUser = false) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isUser ? 'user' : 'assistant'}`;
+            messageDiv.dataset.index = messageCount;
+            
+            const avatar = isUser ? '👤' : '🤖';
+            const currentTime = getCurrentTime();
+            
+            messageDiv.innerHTML = `
+                <div class="message-avatar">${avatar}</div>
+                <div class="message-content">
+                    ${isUser ? formatMessage(content) : content}
+                    <div class="message-time">${currentTime}</div>
+                    <div class="message-actions">
+                        <button class="message-btn" onclick="deleteMessage(${messageCount})" title="删除消息">×</button>
+                    </div>
+                </div>
+            `;
+            
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            
+            return messageDiv.querySelector('.message-content');
+        }
+
+        function formatMessage(content) {
+            let formatted = content;
+            
+            formatted = formatted.replace(/```(\w+)?\n([\s\S]*?)```/g, '<pre><code>$2</code></pre>');
+            
+            formatted = formatted.replace(/`([^`]+)`/g, '<code>$1</code>');
+            
+            formatted = formatted.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+            
+            formatted = formatted.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+            
+            formatted = formatted.replace(/\n\n/g, '</p><p>');
+            formatted = formatted.replace(/\n/g, '<br>');
+            formatted = '<p>' + formatted + '</p>';
+            
+            return formatted;
+        }
+
+        function showTypingIndicator() {
+            typingIndicator.classList.add('active');
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function hideTypingIndicator() {
+            typingIndicator.classList.remove('active');
+        }
+
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.classList.add('show');
+            setTimeout(() => {
+                errorMessage.classList.remove('show');
+            }, 5000);
+        }
+
+        function deleteMessage(index) {
+            const conversation = conversations.find(c => c.id === currentConversationId);
+            if (!conversation) return;
+            
+            conversation.messages.splice(index, 1);
+            
+            const messages = chatMessages.querySelectorAll('.message');
+            messages.forEach(msg => {
+                if (parseInt(msg.dataset.index) === index) {
+                    msg.remove();
+                } else if (parseInt(msg.dataset.index) > index) {
+                    msg.dataset.index = parseInt(msg.dataset.index) - 1;
+                    const deleteBtn = msg.querySelector('.message-btn');
+                    if (deleteBtn) {
+                        deleteBtn.setAttribute('onclick', `deleteMessage(${parseInt(msg.dataset.index)})`);
+                    }
+                }
+            });
+            
+            saveToLocalStorage();
+        }
+
+        function clearChat() {
+            if (confirm('确定要清空当前对话吗？此操作不可撤销。')) {
+                const conversation = conversations.find(c => c.id === currentConversationId);
+                if (!conversation) return;
+                
+                conversation.messages = [];
+                chatMessages.innerHTML = '';
+                messageCount = 0;
+                
+                addMessage('你好！我是DeepSeek AI助手，很高兴为你服务。有什么我可以帮助你的吗？', false);
+                
+                saveToLocalStorage();
+            }
+        }
+
+        async function sendMessage() {
+            const message = messageInput.value.trim();
+            if (!message) return;
+
+            const conversation = conversations.find(c => c.id === currentConversationId);
+            if (!conversation) return;
+
+            addMessage(message, true);
+            messageInput.value = '';
+            sendButton.disabled = true;
+
+            conversation.messages.push({
+                role: 'user',
+                content: message,
+                time: getCurrentTime()
+            });
+
+            updateConversationTitle(message);
+            saveToLocalStorage();
+            messageCount++;
+
+            showTypingIndicator();
+
+            let assistantMessageDiv;
+            let fullContent = '';
+
+            try {
+                const response = await fetch(`${BASE_URL}/chat/completions`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${API_KEY}`
+                    },
+                    body: JSON.stringify({
+                        model: MODEL,
+                        messages: conversation.messages.map(m => ({
+                            role: m.role,
+                            content: m.content
+                        })),
+                        temperature: 0.7,
+                        max_tokens: 2000,
+                        stream: true
+                    })
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error?.message || '请求失败');
+                }
+
+                hideTypingIndicator();
+                assistantMessageDiv = addMessage('', false);
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+
+                    const chunk = decoder.decode(value);
+                    const lines = chunk.split('\n');
+
+                    for (const line of lines) {
+                        if (line.startsWith('data: ')) {
+                            const data = line.slice(6);
+                            if (data === '[DONE]') continue;
+
+                            try {
+                                const json = JSON.parse(data);
+                                const content = json.choices[0]?.delta?.content || '';
+                                if (content) {
+                                    fullContent += content;
+                                    assistantMessageDiv.innerHTML = formatMessage(fullContent) + '<div class="message-time">' + getCurrentTime() + '</div><div class="message-actions"><button class="message-btn" onclick="deleteMessage(' + messageCount + ')" title="删除消息">×</button></div>';
+                                    chatMessages.scrollTop = chatMessages.scrollHeight;
+                                }
+                            } catch (e) {
+                                console.error('Error parsing SSE data:', e);
+                            }
+                        }
+                    }
+                }
+
+                conversation.messages.push({
+                    role: 'assistant',
+                    content: fullContent,
+                    time: getCurrentTime()
+                });
+
+                conversation.updatedAt = new Date().toISOString();
+                saveToLocalStorage();
+                renderChatList();
+                messageCount++;
+
+            } catch (error) {
+                hideTypingIndicator();
+                showError(`错误: ${error.message}`);
+                console.error('API Error:', error);
+            } finally {
+                sendButton.disabled = false;
+                messageInput.focus();
+            }
+        }
+
+        sendButton.addEventListener('click', sendMessage);
+        clearChatBtn.addEventListener('click', clearChat);
+        newChatBtn.addEventListener('click', createNewConversation);
+        sidebarToggle.addEventListener('click', () => {
+            sidebar.classList.toggle('open');
+        });
+
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        loadFromLocalStorage();
+        messageInput.focus();
+    </script>
+</body>
+</html>
